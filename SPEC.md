@@ -44,7 +44,7 @@ A Heardle-style "name that song" party game for one Mac, driven by your Spotify 
 ## Competitive mode (turn-based)
 - 2–4 teams (default 2), 10 songs (adjustable).
 - Each stage belongs to the next team in rotation; on your turn: replay, Guess, or Pass.
-- Points by stage: 6 / 5 / 4 / 3 / 2 / 1. Wrong guess = pass, no penalty.
+- Points by stage (1/2/4/7/11/16 s): 10 / 9 / 6 / 4 / 2 / 1, i.e. round(10 × 0.1^((t−1)/15)). Wrong guess = pass, no penalty.
 - Song ends when someone is right or after stage 6 (no "last call").
 - Starting team rotates each song so everyone gets the hard 1 s clip equally.
 - Final scoreboard after the last song.

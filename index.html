@@ -120,6 +120,9 @@ const API = 'https://api.spotify.com/v1';
 const REDIRECT = location.origin + location.pathname.replace(/[^/]*$/, '');
 const SCOPES = 'user-read-playback-state user-modify-playback-state user-library-read playlist-read-private playlist-read-collaborative user-top-read';
 const STAGES = [1000, 2000, 4000, 7000, 11000, 16000];
+// Exponential decay: 10 pts at 1 s down to 1 pt at 16 s, i.e. 10 * 0.1^((t-1)/15), rounded.
+const POINTS = STAGES.map(ms => Math.round(10 * 0.1 ** ((ms / 1000 - 1) / 15)));  // 10, 9, 6, 4, 2, 1
+const ptsLabel = n => `${n} pt${n === 1 ? '' : 's'}`;
 const TEAM_COLORS = ['var(--t0)', 'var(--t1)', 'var(--t2)', 'var(--t3)'];
 const TOP_RANGES = [['short_term', 'Last 4 weeks'], ['medium_term', 'Last 6 months'], ['long_term', 'All time']];
 
@@ -586,18 +589,18 @@ function renderGame() {
       <button class="btn small" id="skipsong" title="Reveal this song and move on">Skip song</button>
       <button class="btn small" id="quit">End game</button>`) + `
   ${versus ? `<div class="score-chips">${G.teams.map((t, i) => `<div class="score ${i === tt ? 'turn' : ''}" style="--tc:${TEAM_COLORS[i]};color:${TEAM_COLORS[i]}">${esc(t.name)} · ${t.score}</div>`).join('')}</div>
-    <div class="turn-banner" style="color:${TEAM_COLORS[tt]}">${esc(G.teams[tt].name)}'s turn · ${6 - G.stage} pt${G.stage === 5 ? '' : 's'}</div>` : ''}
+    <div class="turn-banner" style="color:${TEAM_COLORS[tt]}">${esc(G.teams[tt].name)}'s turn · ${ptsLabel(POINTS[G.stage])}</div>` : ''}
   <div class="stagebar">
     ${segW.map((w, i) => `<div class="seg ${i <= G.stage ? 'open' : ''}" style="width:${w}%"></div>`).join('')}
     <div class="fill" id="fill"></div>
   </div>
-  <div class="stagelabels">${segW.map((w, i) => `<div style="width:${w}%">${STAGES[i] / 1000}s<span class="pts ${i === G.stage ? 'cur' : i < G.stage ? 'gone' : ''}">${6 - i} pt${i === 5 ? '' : 's'}</span></div>`).join('')}</div>
+  <div class="stagelabels">${segW.map((w, i) => `<div style="width:${w}%">${STAGES[i] / 1000}s<span class="pts ${i === G.stage ? 'cur' : i < G.stage ? 'gone' : ''}">${ptsLabel(POINTS[i])}</span></div>`).join('')}</div>
   <div class="playwrap"><button class="playbtn" id="play" title="Play clip (Space)">▶</button></div>
-  <div class="cliplabel">Clip ${G.stage + 1} of 6 · ${STAGES[G.stage] / 1000} second${G.stage ? 's' : ''}${versus ? '' : ` · <b style="color:var(--accent)">worth ${6 - G.stage} pt${G.stage === 5 ? '' : 's'}</b>`}</div>
+  <div class="cliplabel">Clip ${G.stage + 1} of 6 · ${STAGES[G.stage] / 1000} second${G.stage ? 's' : ''}${versus ? '' : ` · <b style="color:var(--accent)">worth ${ptsLabel(POINTS[G.stage])}</b>`}</div>
   <div class="guessrow">
     <div class="ac"><input type="text" id="guess" placeholder="Search for the song…" autocomplete="off" spellcheck="false"><div class="ac-list" id="guesslist"></div></div>
     <button class="btn primary" id="submit" disabled>Guess</button>
-    <button class="btn" id="skip">${versus ? 'Pass' : 'Skip'}${G.stage < 5 ? ` (+${(STAGES[G.stage + 1] - STAGES[G.stage]) / 1000}s${versus ? '' : ', −1 pt'})` : ''}</button>
+    <button class="btn" id="skip">${versus ? 'Pass' : 'Skip'}${G.stage < 5 ? ` (+${(STAGES[G.stage + 1] - STAGES[G.stage]) / 1000}s${versus ? '' : `, −${POINTS[G.stage] - POINTS[G.stage + 1]} pt${POINTS[G.stage] - POINTS[G.stage + 1] === 1 ? '' : 's'}`})` : ''}</button>
   </div>
   <div class="hist">${G.history.map(h => h.type === 'wrong'
     ? `<div class="w">✗ ${versus ? `<b style="color:${TEAM_COLORS[h.team]}">${esc(G.teams[h.team].name)}</b>: ` : ''}${esc(h.guess.name)} <span class="muted">· ${esc(artistLine(h.guess))}</span></div>`
@@ -663,7 +666,7 @@ function finishSong(solved, skipped = false) {
   const t = G.track, versus = G.mode === 'versus';
   let resultHtml;
   if (versus) {
-    const team = turnTeam(), pts = 6 - G.stage;
+    const team = turnTeam(), pts = POINTS[G.stage];
     if (solved) G.teams[team].score += pts;
     resultHtml = solved ? `<span style="color:${TEAM_COLORS[team]}">${esc(G.teams[team].name)} got it! +${pts}</span>` : `<span class="muted">${skipped ? 'Song skipped' : 'Nobody got it'}</span>`;
   } else if (skipped) {
@@ -671,9 +674,9 @@ function finishSong(solved, skipped = false) {
   } else {
     const st = store.get('classic', { played: 0, solved: 0, sumStage: 0, streak: 0, best: 0 });
     st.played++;
-    if (solved) { G.points += 6 - G.stage; st.solved++; st.sumStage += G.stage + 1; st.streak++; st.best = Math.max(st.best, st.streak); } else st.streak = 0;
+    if (solved) { G.points += POINTS[G.stage]; st.solved++; st.sumStage += G.stage + 1; st.streak++; st.best = Math.max(st.best, st.streak); } else st.streak = 0;
     store.set('classic', st);
-    resultHtml = solved ? `<span style="color:var(--good)">Got it in ${G.stage + 1} clip${G.stage ? 's' : ''}! +${6 - G.stage} pt${G.stage === 5 ? '' : 's'}</span>` : `<span class="muted">Out of clips</span>`;
+    resultHtml = solved ? `<span style="color:var(--good)">Got it in ${G.stage + 1} clip${G.stage ? 's' : ''}! +${ptsLabel(POINTS[G.stage])}</span>` : `<span class="muted">Out of clips</span>`;
   }
   const st = store.get('classic', {});
   const last = versus && G.songNo >= settings.songCount;

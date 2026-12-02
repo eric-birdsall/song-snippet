@@ -3,7 +3,7 @@
 A "name that song" party game for one Mac. It plays short clips from your Spotify library through the Spotify app, and the clips get longer until someone names the song.
 
 - **Classic:** endless songs, 6 tries each, with clips of 1 / 2 / 4 / 7 / 11 / 16 s.
-- **Competitive:** 2–4 teams take turns, one stage each. A song is worth 6 points at 1 s, falling to 1 point at 16 s.
+- **Competitive:** 2–4 teams take turns, one stage each. A song is worth 10 points at 1 s, falling exponentially to 1 point at 16 s (10 / 9 / 6 / 4 / 2 / 1).
 
 You need **Spotify Premium** and the **Spotify app** installed on the Mac.
 
