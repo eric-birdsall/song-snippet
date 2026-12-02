@@ -1,0 +1,44 @@
+# Song Snippet
+
+A "name that song" party game for one Mac. It plays short clips from your Spotify library through the Spotify app, and the clips get longer until someone names the song.
+
+- **Classic:** endless songs, 6 tries each, with clips of 1 / 2 / 4 / 7 / 11 / 16 s.
+- **Competitive:** 2–4 teams take turns, one stage each. A song is worth 6 points at 1 s, falling to 1 point at 16 s.
+
+You need **Spotify Premium** and the **Spotify app** installed on the Mac.
+
+**Play online:** <https://eric-birdsall.github.io/song-snippet/>. The setup screen walks each player through connecting their own Spotify. To get a Dock icon, use **Install** in Chrome (or File → Add to Dock in Safari).
+
+## One-time setup (about 5 minutes)
+
+1. Go to <https://developer.spotify.com/dashboard>, log in, and click **Create app**.
+   - Name and description: anything (for example "Song Snippet").
+   - **Redirect URI:** `http://127.0.0.1:8765/`. Type it exactly, including the trailing slash.
+   - **APIs used:** tick **Web API**.
+   - Save.
+2. Open the app's **Settings** and copy the **Client ID**. You don't need the Client Secret.
+3. Double-click **`Song Snippet.command`**. If macOS blocks it, right-click it, choose **Open**, then click **Open** again.
+4. Paste the Client ID into the page, then click **Log in with Spotify**.
+5. Open the Spotify app on this Mac.
+
+From then on, just double-click `Song Snippet.command`. You stay logged in.
+
+## Dock app
+
+**Song Snippet.app** (in /Applications and on the Dock) is the easy way to start the game. Click it to open the game, click it again to reopen the game tab, and Quit it (⌘Q, or right-click the Dock icon) to stop it.
+
+The app carries its own copy of `index.html`. After you edit the game, run `tools/build_app.sh` to rebuild and reinstall it.
+
+## Tips
+
+- **No spoilers:** the Spotify app shows what's playing. Hide it (⌘H), and only show the browser window on the TV.
+- **Keyboard:** **Space** plays the current clip.
+- **Playlists:** Spotify only lets apps read songs from playlists **you own or collaborate on**. To use a friend's playlist, open it in Spotify and choose *Add to other playlist → New playlist* to make your own copy.
+- **Spotify's own playlists** (Today's Top Hits and similar) are blocked for apps like this one.
+- **Explicit songs:** turn on "No explicit songs" on the home screen if kids are around.
+
+## Files
+
+- `index.html` is the whole game.
+- `Song Snippet.command` starts a small local web server on port 8765 and opens the game.
+- `SPEC.md` is the design.
