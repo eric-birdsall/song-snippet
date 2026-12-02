@@ -207,7 +207,7 @@ async function api(path, opts = {}, attempt = 0) {
     body: opts.body ? JSON.stringify(opts.body) : undefined,
   });
   if (r.status === 401 && attempt < 1) return api(path, { ...opts, force: true }, attempt + 1);
-  if (r.status === 429 && attempt < 3) { await sleep((+r.headers.get('Retry-After') || 1) * 1000); return api(path, opts, attempt + 1); }
+  if (r.status === 429 && attempt < 3 && !opts.noRetry) { await sleep((+r.headers.get('Retry-After') || 1) * 1000); return api(path, opts, attempt + 1); }
   const text = await r.text();
   let j = null; if (text) { try { j = JSON.parse(text); } catch { } }
   if (!r.ok) {
@@ -269,7 +269,7 @@ function isCorrect(guess, answer) {
 
 // ───────────────────────── settings & state ─────────────────────────
 const DEFAULT_SETTINGS = {
-  mode: 'classic', liked: true, top: [], playlists: [], artists: [], noExplicit: false,
+  mode: 'classic', liked: true, top: [], playlists: [], artists: [], noExplicit: false, noKids: false, hiddenArtists: [],
   teamCount: 2, teamNames: ['Team 1', 'Team 2', 'Team 3', 'Team 4'], songCount: 10,
 };
 const settings = Object.assign({}, DEFAULT_SETTINGS, store.get('settings', {}));
@@ -360,6 +360,46 @@ async function artistTracks(artist, progress) {
   return out;
 }
 
+// ───────────────────────── kids' music filter ─────────────────────────
+// Spotify doesn't mark tracks as children's music, so we combine three signals:
+// a list of well-known kids' artists, telltale words in artist/album names, and the
+// artist's Spotify genres (looked up once per artist and cached).
+const KID_ARTISTS = new Set([
+  'CoComelon', 'Cocomelon Lane', 'Super Simple Songs', 'Pinkfong', 'Baby Shark', 'Little Baby Bum', 'ChuChu TV',
+  'Mother Goose Club', 'Dave and Ava', 'Little Angel', 'The Kiboomers', 'Kiboomers', 'Blippi', 'Ms Rachel', 'Songs for Littles',
+  'Raffi', 'The Wiggles', 'Laurie Berkner', 'The Laurie Berkner Band', 'Kidz Bop Kids', 'Caspar Babypants',
+  'Sesame Street', 'Elmo', 'Daniel Tiger', "Daniel Tiger's Neighborhood", 'Bluey', 'Peppa Pig', 'PAW Patrol', 'PJ Masks',
+  'Barney', 'Baby Einstein', 'Disney Junior', "Gracie's Corner", 'The Learning Station', 'Jack Hartmann',
+  'Hey Bear Sensory', 'Pancake Manor', 'Lingokids', 'Rockabye Baby!', 'Twinkle Twinkle Little Rock Star', 'Elizabeth Mitchell',
+  'Dan Zanes', 'Justine Clarke', 'Bounce Patrol', 'Toddler Fun Learning', 'Hey Duggee', 'CBeebies', 'Morphle',
+  'Go Buster', 'The Countdown Kids', 'Nursery Rhymes', 'Kids Songs', 'Toddler Tunes', 'Lullaby Babies', 'Baby Lullaby',
+].map(norm));
+const KID_NAME = /\b(nursery rhymes?|for (kids|children|toddlers|babies|little ones|preschoolers)|kids'? songs?|children'?s (songs?|music)|toddlers?|preschool|kidz bop|lullaby (renditions|versions)|songs for littles)\b/i;
+const KID_GENRE = /child|kid|nursery|lullaby|toddler|preschool|kindie|cartoon/i;
+
+async function kidArtistCache(artists, progress) {
+  const cache = store.get('kidArtists', {});   // artist id → 1 kids' music, 0 not
+  const todo = [...new Map(artists.filter(a => a.id && !(a.id in cache)).map(a => [a.id, a])).values()];
+  const t0 = Date.now();
+  for (let i = 0; i < todo.length && Date.now() - t0 < 20000; i += 8) {
+    progress(`Screening out kids' music (${Math.min(i + 8, todo.length)} of ${todo.length} artists)…`);
+    let stop = false;
+    await Promise.all(todo.slice(i, i + 8).map(async a => {
+      try {
+        const j = await api('/artists/' + a.id, { noRetry: true });
+        if (Array.isArray(j?.genres)) cache[a.id] = j.genres.some(g => KID_GENRE.test(g)) ? 1 : 0;
+        else stop = true;   // genres not returned to this app; rely on names only
+      } catch (e) { if (e instanceof AuthError) throw e; stop = true; }
+    }));
+    if (stop) break;
+  }
+  store.set('kidArtists', cache);   // anything left over is checked next game
+  return cache;
+}
+const isKidTrack = (t, cache) => KID_NAME.test(t.album) ||
+  t.artists.some(a => cache[a.id] === 1 || KID_ARTISTS.has(norm(a.name)) || KID_NAME.test(a.name));
+const isHidden = t => t.artists.some(a => settings.hiddenArtists.some(h => h.id === a.id));
+
 async function buildPool(progress) {
   const lists = [];
   if (settings.liked) { progress('Loading Liked Songs…'); lists.push((await pages('/me/tracks?limit=50', 1500)).map(e => simplify(e.track))); }
@@ -373,7 +413,10 @@ async function buildPool(progress) {
     if (seenId.has(t.id) || seenKey.has(k)) continue;
     seenId.add(t.id); seenKey.add(k); out.push(t);
   }
-  return out;
+  const keep = out.filter(t => !isHidden(t));
+  if (!settings.noKids) return keep;
+  const cache = await kidArtistCache(keep.flatMap(t => t.artists), progress);
+  return keep.filter(t => !isKidTrack(t, cache));
 }
 
 function makeQueue() {
@@ -481,6 +524,9 @@ async function renderHome(err) {
     <p class="muted small" style="margin:0">Only playlists you own or collaborate on can be used. Spotify doesn't let apps read songs from other people's playlists.</p>
     <div class="plist" id="plist"><span class="muted small">Loading playlists…</span></div>
     <label class="row" style="margin-top:18px;cursor:pointer"><input type="checkbox" id="noexp" ${s.noExplicit ? 'checked' : ''}> No explicit songs</label>
+    <label class="row" style="margin-top:10px;cursor:pointer"><input type="checkbox" id="nokids" ${s.noKids ? 'checked' : ''}> No kids' songs</label>
+    ${s.hiddenArtists.length ? `<h2 style="margin-top:22px">Hidden artists</h2>
+    <div class="row">${s.hiddenArtists.map((a, i) => `<span class="chip" data-unhide="${i}" title="Show again">${esc(a.name)} ✕</span>`).join('')}</div>` : ''}
   </div>
   <div class="center"><button class="btn primary big" id="start">Start game</button></div>`;
 
@@ -495,6 +541,8 @@ async function renderHome(err) {
   });
   $$('[data-rmart]').forEach(b => b.onclick = () => { s.artists.splice(+b.dataset.rmart, 1); saveSettings(); renderHome(); });
   $('#noexp').onchange = e => { s.noExplicit = e.target.checked; saveSettings(); };
+  $('#nokids').onchange = e => { s.noKids = e.target.checked; saveSettings(); };
+  $$('[data-unhide]').forEach(b => b.onclick = () => { s.hiddenArtists.splice(+b.dataset.unhide, 1); saveSettings(); renderHome(); });
   $('#logout').onclick = () => { store.del('token'); me = null; myPlaylists = null; renderLogin(); };
   $('#start').onclick = startGame;
 
@@ -692,6 +740,7 @@ function finishSong(solved, skipped = false) {
       <button class="btn primary big" id="next">${last ? 'Final scores' : 'Next song'}</button>
       <button class="btn" id="home">${versus ? 'End game' : 'Home'}</button>
     </div>
+    ${t.artists[0] ? `<button class="btn small" id="hide" style="margin-top:14px">🚫 Never play ${esc(t.artists[0].name)}</button>` : ''}
   </div>`;
   play(Math.max(G.lastClip, 0)).catch(e => { if (!(e instanceof AuthError)) toast(e.message, 4000); });
   $('#next').onclick = () => {
@@ -701,6 +750,14 @@ function finishSong(solved, skipped = false) {
     G.songNo++; G.startTeam = (G.startTeam + 1) % G.teams.length; newSong();
   };
   $('#next').focus();
+  const hideBtn = $('#hide');
+  if (hideBtn) hideBtn.onclick = () => {
+    const a = t.artists[0];
+    if (!settings.hiddenArtists.some(h => h.id === a.id)) settings.hiddenArtists.push({ id: a.id, name: a.name });
+    saveSettings();
+    pool = pool.filter(x => !isHidden(x)); queue = queue.filter(x => !isHidden(x));
+    hideBtn.disabled = true; hideBtn.textContent = `Hidden. ${a.name} won't come up again.`;
+  };
   $('#home').onclick = () => { pause().catch(() => { }); versus ? renderFinal() : renderHome(); };
 }
 

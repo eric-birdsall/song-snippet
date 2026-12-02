@@ -25,7 +25,9 @@ A Heardle-style "name that song" party game for one Mac, driven by your Spotify 
 - Top tracks (short / medium / long term)
 - Artist catalog (search artist → `/artists/{id}/albums` (albums + singles, up to 40) →
   `/albums/{id}/tracks`; artist top-tracks endpoint was removed in Feb 2026)
-- Filters: skip tracks < 30 s; optional "no explicit"; avoid songs played in recent games
+- Filters: skip tracks < 30 s; optional "no explicit"; optional "no kids' songs" (known kids' artists,
+  kid words in artist/album names, artist genres via `/artists/{id}`, cached in `localStorage`);
+  hidden artists (added from the reveal screen); avoid songs played in recent games
   (history in `localStorage`).
 
 ## Guessing

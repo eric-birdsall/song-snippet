@@ -36,6 +36,7 @@ The app carries its own copy of `index.html`. After you edit the game, run `tool
 - **Playlists:** Spotify only lets apps read songs from playlists **you own or collaborate on**. To use a friend's playlist, open it in Spotify and choose *Add to other playlist → New playlist* to make your own copy.
 - **Spotify's own playlists** (Today's Top Hits and similar) are blocked for apps like this one.
 - **Explicit songs:** turn on "No explicit songs" on the home screen if kids are around.
+- **Kids' songs:** turn on "No kids' songs" to skip children's music (handy if your kids share your Spotify). It catches well-known kids' artists, albums with names like "Nursery Rhymes" or "Songs for Toddlers", and artists Spotify files under children's genres. If one slips through, tap **Never play …** on the reveal screen. Hidden artists are listed on the home screen; tap one to bring it back.
 
 ## Files
 
