@@ -157,10 +157,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     let screen = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
     let size = NSSize(width: min(1280, screen.width * 0.9), height: min(860, screen.height * 0.9))
     window = NSWindow(contentRect: NSRect(origin: .zero, size: size),
-                      styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+                      styleMask: [.titled, .closable, .miniaturizable, .resizable],
                       backing: .buffered, defer: false)
     window.title = "Song Snippet"
-    window.titlebarAppearsTransparent = true
+    window.titlebarAppearsTransparent = true      // title bar takes the window's dark color
+    window.appearance = NSAppearance(named: .darkAqua)
     window.backgroundColor = NSColor(red: 0.08, green: 0.06, blue: 0.10, alpha: 1)
     window.minSize = NSSize(width: 720, height: 560)
     window.collectionBehavior = [.fullScreenPrimary]
