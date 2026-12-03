@@ -15,7 +15,7 @@ You need **Spotify Premium** and the **Spotify app** installed on the Mac.
 
 The app isn't signed with an Apple Developer ID, so the first time you open it macOS says it can't verify it. Click **Done**, then go to **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to the Song Snippet message. You only do this once.
 
-Then follow the Spotify setup below, starting at step 1. The app opens the game in your browser at `http://127.0.0.1:8765/`, so that is the redirect URI to use.
+Then follow the Spotify setup below, starting at step 1. The game runs in its own window and is served from `http://127.0.0.1:8765/`, so that is the redirect URI to use. When you click **Log in with Spotify**, the login page opens in your normal browser (so Google and Apple sign-in work). Once you're in, the browser says so and the app logs in by itself.
 
 ## One-time setup (about 5 minutes)
 
@@ -33,7 +33,9 @@ From then on, just double-click `Song Snippet.command`. You stay logged in.
 
 ## Dock app
 
-**Song Snippet.app** (in /Applications and on the Dock) is the easy way to start the game. Click it to open the game, click it again to reopen the game tab, and Quit it (⌘Q, or right-click the Dock icon) to stop it.
+**Song Snippet.app** (in /Applications and on the Dock) is the easy way to play. The game opens in its own window. Use **View → Enter Full Screen** (⌃⌘F) for the TV, and Quit (⌘Q) or close the window when you're done. **View → Open in Browser** opens the same game in your browser instead.
+
+The app keeps its own login, separate from your browser, so the first time you open it you paste the Client ID and log in once.
 
 The app carries its own copy of the game and serves it with a small built-in web server, so it doesn't need Python. After you edit the game, run `tools/build_app.sh` to rebuild and reinstall it.
 
@@ -45,7 +47,7 @@ gh release create v1.1 dist/Song-Snippet-1.1.dmg --title "Song Snippet 1.1"
 
 ## Tips
 
-- **No spoilers:** the Spotify app shows what's playing. Hide it (⌘H), and only show the browser window on the TV.
+- **No spoilers:** the Spotify app shows what's playing. Hide it (⌘H), and only show the game window on the TV.
 - **Keyboard:** **Space** plays the current clip.
 - **Playlists:** Spotify only lets apps read songs from playlists **you own or collaborate on**. To use a friend's playlist, open it in Spotify and choose *Add to other playlist → New playlist* to make your own copy.
 - **Spotify's own playlists** (Today's Top Hits and similar) are blocked for apps like this one.

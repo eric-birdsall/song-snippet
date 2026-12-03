@@ -4,7 +4,11 @@ A Heardle-style "name that song" party game for one Mac, driven by your Spotify 
 
 ## Platform
 - Local web page at `http://127.0.0.1:8765` (Spotify rejects `localhost` redirect URIs; loopback IP is allowed).
-- Launched by double-clicking `Song Snippet.command` (starts a tiny static server, opens the browser).
+- Mac app (`tools/SongSnippetApp.swift`): built-in loopback server plus a WKWebView window. Links and
+  the Spotify login open in the default browser; the server spots the login redirect arriving from the
+  browser (no app user-agent marker), shows a "logged in" page there, and loads `/?code=…` in the app
+  window, which finishes PKCE as usual.
+- Also runs from `Song Snippet.command` (Python static server + browser) or GitHub Pages.
 - Single HTML/JS app, no build step. Big dark UI that reads well on a TV.
 
 ## Spotify
