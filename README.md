@@ -9,6 +9,14 @@ You need **Spotify Premium** and the **Spotify app** installed on the Mac.
 
 **Play online:** <https://eric-birdsall.github.io/song-snippet/>. The setup screen walks each player through connecting their own Spotify. To get a Dock icon, use **Install** in Chrome (or File → Add to Dock in Safari).
 
+## Mac app download
+
+**Download:** <https://github.com/eric-birdsall/song-snippet/releases/latest>. Get the `.dmg`, open it, and drag **Song Snippet** into **Applications**. It runs on Apple silicon and Intel Macs (macOS 12 or later) and needs nothing else installed.
+
+The app isn't signed with an Apple Developer ID, so the first time you open it macOS says it can't verify it. Click **Done**, then go to **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to the Song Snippet message. You only do this once.
+
+Then follow the Spotify setup below, starting at step 1. The app opens the game in your browser at `http://127.0.0.1:8765/`, so that is the redirect URI to use.
+
 ## One-time setup (about 5 minutes)
 
 1. Go to <https://developer.spotify.com/dashboard>, log in, and click **Create app**.
@@ -27,7 +35,13 @@ From then on, just double-click `Song Snippet.command`. You stay logged in.
 
 **Song Snippet.app** (in /Applications and on the Dock) is the easy way to start the game. Click it to open the game, click it again to reopen the game tab, and Quit it (⌘Q, or right-click the Dock icon) to stop it.
 
-The app carries its own copy of `index.html`. After you edit the game, run `tools/build_app.sh` to rebuild and reinstall it.
+The app carries its own copy of the game and serves it with a small built-in web server, so it doesn't need Python. After you edit the game, run `tools/build_app.sh` to rebuild and reinstall it.
+
+To publish a new download, run `tools/build_app.sh --release 1.1` (pick the next version). It builds `dist/Song-Snippet-1.1.dmg` without touching /Applications. Then attach the file to a GitHub release:
+
+```bash
+gh release create v1.1 dist/Song-Snippet-1.1.dmg --title "Song Snippet 1.1"
+```
 
 ## Tips
 
